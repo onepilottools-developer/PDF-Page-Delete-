@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro PDF Deleter | AI Powered</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- PDF.js for rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <!-- PDF-lib for editing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --danger: #EF4444;
+            --danger-hover: #DC2626;
+            --bg-color: #F8FAFC;
+            --white: #FFFFFF;
+            --text-main: #0F172A;
+            --text-muted: #64748B;
+            --border: #E2E8F0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body { background-color: var(--bg-color); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+
+        /* Header */
+        header { background: var(--white); padding: 20px 40px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .logo { font-size: 24px; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 10px; }
+        .logo i { color: var(--primary); }
+        .pro-badge { background: linear-gradient(135deg, #FFD700, #FF8C00); color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.5px; }
+
+        /* Main Container */
+        .container { max-width: 1200px; margin: 40px auto; padding: 0 20px; flex: 1; width: 100%; }
+
+        /* Upload Zone */
+        .upload-zone { background: var(--white); border: 2px dashed var(--primary); border-radius: 16px; padding: 60px 20px; text-align: center; cursor: pointer; transition: all 0.3s ease; display: flex; flex-direction: column; align-items: center; gap: 15px; }
+        .upload-zone:hover { background: #EEF2FF; transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.1); }
+        .upload-zone i { font-size: 48px; color: var(--primary); transition: transform 0.3s ease; }
+        .upload-zone:hover i { transform: scale(1.1); }
+        .upload-zone h3 { font-size: 20px; font-weight: 600; }
+        .upload-zone p { color: var(--text-muted); font-size: 14px; }
+        input[type="file"] { display: none; }
+
+        /* Workspace (Hidden by default) */
+        #workspace { display: none; animation: fadeIn 0.5s ease; }
+
+        /* Toolbar & AI Feature */
+        .toolbar { background: var(--white); padding: 20px; border-radius: 12px; margin-bottom: 30px; border: 1px solid var(--border); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; align-items: center; }
+        
+        .ai-box { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 300px; background: #F8FAFC; padding: 5px; border-radius: 8px; border: 1px solid var(--border); }
+        .ai-box i { color: #8B5CF6; margin-left: 10px; }
+        .ai-box input { border: none; background: transparent; outline: none; padding: 10px; width: 100%; font-size: 14px; }
+        
+        .actions { display: flex; gap: 10px; }
+        button { padding: 10px 20px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; transition: all 0.3s ease; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+        
+        .btn-ai { background: #8B5CF6; color: white; }
+        .btn-ai:hover { background: #7C3AED; box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3); }
+        
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-outline:hover { background: #F1F5F9; border-color: var(--text-muted); }
+        
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover { background: var(--danger-hover); box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3); transform: translateY(-2px); }
+
+        /* Grid for PDF Pages */
+        .pages-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 25px; margin-top: 20px; }
+        
+        .page-card { background: var(--white); border: 2px solid transparent; border-radius: 12px; padding: 10px; cursor: pointer; position: relative; transition: all 0.3s ease; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .page-card canvas { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--border); display: block; }
+        .page-number { text-align: center; margin-top: 10px; font-weight: 600; font-size: 14px; color: var(--text-muted); }
+        
+        /* Hover and Selection Effects */
+        .page-card:hover { transform: translateY(-5px); box-shadow: 0 12px 20px -5px rgba(0,0,0,0.1); border-color: #CBD5E1; }
+        .page-card.selected { border-color: var(--danger); background: #FEF2F2; transform: scale(0.98); }
+        .page-card.selected canvas { opacity: 0.6; }
+        .page-card.selected .page-number { color: var(--danger); }
+        
+        .overlay-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); font-size: 40px; color: var(--danger); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); opacity: 0; }
+        .page-card.selected .overlay-icon { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+
+        /* Loading Screen */
+        #loader { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 1000; justify-content: center; align-items: center; flex-direction: column; gap: 20px; }
+        .spinner { width: 50px; height: 50px; border: 5px solid var(--border); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <i class="fa-solid fa-file-pdf"></i> PDF Page Deleter
+        </div>
+        <span class="pro-badge"><i class="fa-solid fa-wand-magic-sparkles"></i> 0300-568-2345</span>
+    </header>
+
+    <div class="container">
+        <!-- Upload Area -->
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <h3>Drag & Drop your PDF here</h3>
+            <p>or click to browse from your computer</p>
+            <input type="file" id="file-input" accept="application/pdf">
+        </div>
+
+        <!-- Workspace Area -->
+        <div id="workspace">
+            <div class="toolbar">
+                <div class="ai-box">
+                    <i class="fa-solid fa-robot"></i>
+                    <input type="text" id="ai-prompt" placeholder="AI Prompt: Type 'odd', 'even', or '1-5, 8' to auto-select...">
+                    <button class="btn-ai" onclick="applyAIPrompt()">Apply</button>
+                </div>
+                
+                <div class="actions">
+                    <button class="btn-outline" onclick="selectAll()"><i class="fa-solid fa-check-double"></i> Select All</button>
+                    <button class="btn-outline" onclick="clearSelection()"><i class="fa-solid fa-eraser"></i> Clear</button>
+                    <button class="btn-danger" onclick="deleteSelectedAndDownload()"><i class="fa-solid fa-trash-can"></i> Delete & Download</button>
+                </div>
+            </div>
+
+            <div class="pages-grid" id="pages-grid">
+                <!-- Pages will be injected here by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Loader -->
+    <div id="loader">
+        <div class="spinner"></div>
+        <h3 id="loader-text">Processing PDF...</h3>
+    </div>
+
+    <script>
+        // Setup PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+        let currentPdfFile = null; // Changed: Storing the original file completely
+        let totalPages = 0;
+        let selectedPages = new Set(); 
+
+        const uploadZone = document.getElementById('upload-zone');
+        const fileInput = document.getElementById('file-input');
+        const workspace = document.getElementById('workspace');
+        const pagesGrid = document.getElementById('pages-grid');
+        const loader = document.getElementById('loader');
+        const loaderText = document.getElementById('loader-text');
+
+        // Drag and drop events
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.style.background = '#EEF2FF';
+            uploadZone.style.borderColor = '#4F46E5';
+        });
+        uploadZone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadZone.style.background = '#FFFFFF';
+            uploadZone.style.borderColor = '#4F46E5';
+        });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.style.background = '#FFFFFF';
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+
+        // Main function to load PDF
+        async function handleFile(file) {
+            if (file.type !== 'application/pdf') {
+                alert('Please upload a valid PDF file.');
+                return;
+            }
+
+            currentPdfFile = file; // Save original file reference
+
+            showLoader('Analyzing PDF pages...');
+            
+            try {
+                const arrayBuffer = await file.arrayBuffer(); // First read for PDF.js (Display)
+                
+                const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+                totalPages = pdf.numPages;
+                selectedPages.clear();
+                pagesGrid.innerHTML = ''; 
+
+                // Render pages
+                for (let i = 1; i <= totalPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const viewport = page.getViewport({ scale: 0.5 }); 
+
+                    // Create Card
+                    const card = document.createElement('div');
+                    card.className = 'page-card';
+                    card.dataset.page = i;
+                    card.onclick = () => toggleSelection(card, i);
+
+                    // Create Canvas
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+
+                    // Create UI elements
+                    const overlay = document.createElement('i');
+                    overlay.className = 'fa-solid fa-trash-can overlay-icon';
+                    
+                    const pageNum = document.createElement('div');
+                    pageNum.className = 'page-number';
+                    pageNum.innerText = `Page ${i}`;
+
+                    card.appendChild(canvas);
+                    card.appendChild(overlay);
+                    card.appendChild(pageNum);
+                    pagesGrid.appendChild(card);
+
+                    // Render PDF page to canvas
+                    await page.render({ canvasContext: context, viewport: viewport }).promise;
+                }
+
+                uploadZone.style.display = 'none';
+                workspace.style.display = 'block';
+
+            } catch (error) {
+                console.error(error);
+                alert('Error reading PDF file.');
+            }
+
+            hideLoader();
+        }
+
+        // Selection Logic
+        function toggleSelection(card, pageNum) {
+            if (selectedPages.has(pageNum)) {
+                selectedPages.delete(pageNum);
+                card.classList.remove('selected');
+            } else {
+                selectedPages.add(pageNum);
+                card.classList.add('selected');
+            }
+        }
+
+        function selectAll() {
+            document.querySelectorAll('.page-card').forEach(card => {
+                const pageNum = parseInt(card.dataset.page);
+                selectedPages.add(pageNum);
+                card.classList.add('selected');
+            });
+        }
+
+        function clearSelection() {
+            selectedPages.clear();
+            document.querySelectorAll('.page-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+        }
+
+        // "AI" Smart Selection Logic (Natural Language Parser)
+        function applyAIPrompt() {
+            const prompt = document.getElementById('ai-prompt').value.toLowerCase().trim();
+            if (!prompt) return;
+
+            clearSelection();
+            const cards = document.querySelectorAll('.page-card');
+
+            cards.forEach(card => {
+                const num = parseInt(card.dataset.page);
+                let shouldSelect = false;
+
+                if (prompt.includes('odd') && num % 2 !== 0) shouldSelect = true;
+                if (prompt.includes('even') && num % 2 === 0) shouldSelect = true;
+
+                const ranges = prompt.match(/\d+-\d+/g);
+                if (ranges) {
+                    ranges.forEach(r => {
+                        const [start, end] = r.split('-').map(Number);
+                        if (num >= start && num <= end) shouldSelect = true;
+                    });
+                }
+
+                const individualNums = prompt.replace(/\d+-\d+/g, '').match(/\d+/g);
+                if (individualNums) {
+                    individualNums.forEach(n => {
+                        if (num === parseInt(n)) shouldSelect = true;
+                    });
+                }
+
+                if (shouldSelect) {
+                    selectedPages.add(num);
+                    card.classList.add('selected');
+                }
+            });
+        }
+
+        // PERMANENT FIX: Fresh ArrayBuffer reading
+        async function deleteSelectedAndDownload() {
+            if (selectedPages.size === 0) {
+                alert("Please select at least one page to delete.");
+                return;
+            }
+
+            if (selectedPages.size === totalPages) {
+                alert("You cannot delete all pages. The PDF must have at least one page.");
+                return;
+            }
+
+            showLoader('Constructing your new PDF...');
+
+            try {
+                // Read a FRESH arrayBuffer from the original file (Fixes the detached buffer error)
+                const freshArrayBuffer = await currentPdfFile.arrayBuffer();
+                
+                // Load into PDFLib
+                const pdfDoc = await PDFLib.PDFDocument.load(freshArrayBuffer);
+                
+                // Convert to 0-based array and sort highest to lowest
+                const pagesToDelete = Array.from(selectedPages)
+                    .map(pageNum => pageNum - 1)
+                    .sort((a, b) => b - a);
+
+                // Safely remove the selected pages
+                for (const pageIndex of pagesToDelete) {
+                    pdfDoc.removePage(pageIndex);
+                }
+
+                // Save and download
+                const pdfBytes = await pdfDoc.save();
+                const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'edited_document.pdf';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+
+            } catch (error) {
+                console.error("PDF-Lib Error:", error);
+                alert("An error occurred during deletion. The file might be corrupted or protected.");
+            }
+
+            hideLoader();
+        }
+
+        // UI Helpers
+        function showLoader(text) {
+            loaderText.innerText = text;
+            loader.style.display = 'flex';
+        }
+
+        function hideLoader() {
+            loader.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
